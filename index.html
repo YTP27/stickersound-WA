@@ -30,12 +30,23 @@
           <button type="button" data-ratio="0.75">3:4</button>
           <button type="button" data-ratio="0.5625">9:16</button>
           <button type="button" data-ratio="1.7778">16:9</button>
+          <button type="button" data-ratio="custom">Custom</button>
+          <label class="ratio-custom"><input id="ratio-w" type="number" min="1" max="99" value="16"><span>:</span><input id="ratio-h" type="number" min="1" max="99" value="9"></label>
         </div>
       </div>
       <div class="crop-stage" id="crop-stage">
         <video id="source-video" playsinline controls muted hidden></video>
         <img id="source-image" alt="Preview sumber" hidden>
         <div class="crop-box" id="crop-box"></div>
+      </div>
+      <div class="trim" id="trim" hidden>
+        <div class="trim-track" id="trim-track">
+          <div class="trim-window" id="trim-window"></div>
+          <div class="trim-playhead" id="trim-playhead"></div>
+          <div class="trim-handle trim-start" id="trim-start"></div>
+          <div class="trim-handle trim-end" id="trim-end"></div>
+        </div>
+        <div class="trim-labels"><span id="trim-start-label">0.0 dtk</span><span id="trim-end-label">0.0 dtk</span></div>
       </div>
       <label class="range">
         <span>Ukuran crop</span>

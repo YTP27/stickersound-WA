@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stiker Suara Lokal",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Buat dan kirim stiker WhatsApp bersuara langsung dari WhatsApp Web.",
   "minimum_chrome_version": "111",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhw1/k0oDurNcTuro4ZXwCOHtCw7tqDdC5mqMyWiEKPzCq9pDkgI8FXncWXBkx4Fd//d1qLJvWIPq0Y/zrPiEGpotnOQ07VQO6GHEX47eM/jzq5MFfrWIsAWukE5xbvu1RSFKQ4ls5C6MMCpLaOSVoMIwvC1M4uAyL87l7sNqhL+i92n+Isc59bqY5aGqAxQahNI0Mi7MJLodpv7Os8A5ShMdLfyFhazUXN/c1BtxVR0b2CJQlHp5iF8E+USvWIcqtXKOONTigsR3NPNOzmHrepIiMREgaxKEGJWugmc+5mM9zXN1iDo7J+0qiyFuKzCb6hAUx4RnY4JhNNEMnw2l7QIDAQAB",

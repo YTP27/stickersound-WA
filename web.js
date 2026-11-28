@@ -5,6 +5,7 @@
   var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
   var cropGeometry = null;
   var previewUrl = null;
+  var trimState = { total: 0, start: 0, end: 0 };
 
   function byId(id) {
     return document.getElementById(id);
@@ -239,17 +240,72 @@
       image.removeAttribute("src");
       video.src = previewUrl;
       video.hidden = false;
-      video.onloadedmetadata = updateCropBox;
+      video.onloadedmetadata = function () {
+        updateCropBox();
+        initTrim();
+      };
       video.load();
     } else {
       video.hidden = true;
       video.removeAttribute("src");
+      trimState.total = 0;
+      byId("trim").hidden = true;
       image.src = previewUrl;
       image.hidden = false;
       image.onload = updateCropBox;
     }
     byId("editor").hidden = false;
     updateCropBox();
+  }
+
+  function setRatio(ratio, activeButton) {
+    cropState.ratio = ratio;
+    Array.prototype.forEach.call(byId("ratios").querySelectorAll("button[data-ratio]"), function (item) {
+      item.classList.toggle("active", item === activeButton);
+    });
+    updateCropBox();
+  }
+
+  function applyCustomRatio(activeButton) {
+    var width = Math.max(1, Number(byId("ratio-w").value) || 1);
+    var height = Math.max(1, Number(byId("ratio-h").value) || 1);
+    setRatio(width / height, activeButton);
+  }
+
+  function updateTrim() {
+    var video = byId("source-video");
+    if (video.hidden || !trimState.total) return;
+    var left = trimState.start / trimState.total * 100;
+    var right = (1 - trimState.end / trimState.total) * 100;
+    byId("trim-window").style.left = left + "%";
+    byId("trim-window").style.right = right + "%";
+    byId("trim-start").style.left = left + "%";
+    byId("trim-end").style.left = trimState.end / trimState.total * 100 + "%";
+    byId("trim-playhead").style.left = Math.min(100, Math.max(0, video.currentTime / trimState.total * 100)) + "%";
+    byId("trim-start-label").textContent = trimState.start.toFixed(1) + " dtk";
+    byId("trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
+    byId("start").value = trimState.start.toFixed(1);
+    byId("duration").value = (trimState.end - trimState.start).toFixed(1);
+  }
+
+  function syncTrimFromInputs() {
+    if (!trimState.total) return;
+    var start = Math.max(0, Number(byId("start").value || 0));
+    var duration = Math.min(10, Math.max(0.1, Number(byId("duration").value || 5)));
+    trimState.start = Math.min(start, trimState.total - 0.1);
+    trimState.end = Math.min(trimState.total, trimState.start + duration);
+    updateTrim();
+  }
+
+  function initTrim() {
+    var video = byId("source-video");
+    trimState.total = Number.isFinite(video.duration) ? video.duration : 0;
+    trimState.start = 0;
+    trimState.end = trimState.total ? Math.min(10, trimState.total) : 0;
+    byId("trim").hidden = !trimState.total;
+    updateCropBox();
+    updateTrim();
+    if (trimState.total) video.currentTime = 0;
   }
 
   (function setupCropControls() {
@@ -283,18 +339,72 @@
     byId("ratios").addEventListener("click", function (event) {
       var button = event.target.closest("button[data-ratio]");
       if (!button) return;
-      cropState.ratio = Number(button.dataset.ratio);
-      Array.prototype.forEach.call(this.querySelectorAll("button"), function (item) {
-        item.classList.toggle("active", item === button);
-      });
-      updateCropBox();
+      if (button.dataset.ratio === "custom") return applyCustomRatio(button);
+      setRatio(Number(button.dataset.ratio), button);
+    });
+    byId("ratio-w").addEventListener("input", function () {
+      applyCustomRatio(byId("ratios").querySelector('button[data-ratio="custom"]'));
+    });
+    byId("ratio-h").addEventListener("input", function () {
+      applyCustomRatio(byId("ratios").querySelector('button[data-ratio="custom"]'));
     });
     byId("crop-scale").addEventListener("input", function () {
       cropState.scale = Number(this.value);
       byId("crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
       updateCropBox();
     });
-    window.addEventListener("resize", updateCropBox);
+    byId("start").addEventListener("input", syncTrimFromInputs);
+    byId("duration").addEventListener("input", syncTrimFromInputs);
+    window.addEventListener("resize", function () {
+      updateCropBox();
+      updateTrim();
+    });
+  })();
+
+  (function setupTrimControls() {
+    var track = byId("trim-track");
+    var video = byId("source-video");
+    var active = null;
+    var startX = 0;
+    var originStart = 0;
+    var originEnd = 0;
+    track.addEventListener("pointerdown", function (event) {
+      if (!trimState.total) return;
+      active = event.target.id === "trim-start" ? "start" : event.target.id === "trim-end" ? "end" : "window";
+      startX = event.clientX;
+      originStart = trimState.start;
+      originEnd = trimState.end;
+      event.target.setPointerCapture(event.pointerId);
+    });
+    window.addEventListener("pointermove", function (event) {
+      if (!active) return;
+      var width = Math.max(1, track.getBoundingClientRect().width);
+      var delta = (event.clientX - startX) / width * trimState.total;
+      var maxEnd = Math.min(10, trimState.total);
+      if (active === "start") {
+        trimState.start = Math.max(0, Math.min(originEnd - 0.1, originStart + delta));
+      } else if (active === "end") {
+        trimState.end = Math.min(maxEnd, Math.max(originStart + 0.1, originEnd + delta));
+      } else {
+        var length = originEnd - originStart;
+        trimState.start = Math.max(0, Math.min(maxEnd - length, originStart + delta));
+        trimState.end = trimState.start + length;
+      }
+      updateTrim();
+    });
+    window.addEventListener("pointerup", function () {
+      if (!active) return;
+      active = null;
+      if (!video.paused) video.currentTime = trimState.start;
+    });
+    video.addEventListener("timeupdate", function () {
+      if (video.hidden || !trimState.total) return;
+      if (video.currentTime >= trimState.end - 0.02 || video.currentTime < trimState.start) {
+        video.pause();
+        video.currentTime = trimState.start;
+      }
+      updateTrim();
+    });
   })();
 
   byId("visual").addEventListener("change", async function () {

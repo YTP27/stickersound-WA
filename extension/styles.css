@@ -258,3 +258,80 @@
 #wss-panel .wss-hint {
   margin: 4px 0 0;
 }
+
+#wss-panel .wss-ratio-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 3px 5px;
+  border: 1px solid #41525c;
+  border-radius: 6px;
+  font-weight: 400;
+}
+
+#wss-panel .wss-ratio-custom input {
+  width: 34px;
+  padding: 2px;
+  border: 0;
+  text-align: center;
+}
+
+#wss-trim {
+  margin-top: 8px;
+}
+
+#wss-trim[hidden] {
+  display: none;
+}
+
+.wss-trim-track {
+  position: relative;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #41525c, #2d3d46);
+  touch-action: none;
+}
+
+.wss-trim-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid #00a884;
+  border-radius: 7px;
+  background: rgba(0, 168, 132, 0.3);
+  pointer-events: none;
+}
+
+.wss-trim-playhead {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.wss-trim-handle {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 12px;
+  border-radius: 4px;
+  background: #06cf9c;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.wss-trim-start,
+.wss-trim-end {
+  margin-left: -6px;
+}
+
+.wss-trim-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: #8696a0;
+  font-size: 11px;
+}

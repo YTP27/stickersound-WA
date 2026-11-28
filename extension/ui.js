@@ -3,6 +3,7 @@
   var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
   var cropGeometry = null;
   var previewUrl = null;
+  var trimState = { total: 0, start: 0, end: 0 };
 
   function byId(id) {
     return document.getElementById(id);
@@ -124,17 +125,72 @@
       image.removeAttribute("src");
       video.src = previewUrl;
       video.hidden = false;
-      video.onloadedmetadata = updateCropBox;
+      video.onloadedmetadata = function () {
+        updateCropBox();
+        initTrim();
+      };
       video.load();
     } else {
       video.hidden = true;
       video.removeAttribute("src");
+      trimState.total = 0;
+      byId("wss-trim").hidden = true;
       image.src = previewUrl;
       image.hidden = false;
       image.onload = updateCropBox;
     }
     byId("wss-editor").hidden = false;
     updateCropBox();
+  }
+
+  function setRatio(ratio, activeButton) {
+    cropState.ratio = ratio;
+    Array.prototype.forEach.call(byId("wss-ratios").querySelectorAll("button[data-ratio]"), function (item) {
+      item.classList.toggle("active", item === activeButton);
+    });
+    updateCropBox();
+  }
+
+  function applyCustomRatio(activeButton) {
+    var width = Math.max(1, Number(byId("wss-ratio-w").value) || 1);
+    var height = Math.max(1, Number(byId("wss-ratio-h").value) || 1);
+    setRatio(width / height, activeButton);
+  }
+
+  function updateTrim() {
+    var video = byId("wss-source-video");
+    if (video.hidden || !trimState.total) return;
+    var left = trimState.start / trimState.total * 100;
+    var right = (1 - trimState.end / trimState.total) * 100;
+    byId("wss-trim-window").style.left = left + "%";
+    byId("wss-trim-window").style.right = right + "%";
+    byId("wss-trim-start").style.left = left + "%";
+    byId("wss-trim-end").style.left = trimState.end / trimState.total * 100 + "%";
+    byId("wss-trim-playhead").style.left = Math.min(100, Math.max(0, video.currentTime / trimState.total * 100)) + "%";
+    byId("wss-trim-start-label").textContent = trimState.start.toFixed(1) + " dtk";
+    byId("wss-trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
+    byId("wss-start").value = trimState.start.toFixed(1);
+    byId("wss-duration").value = (trimState.end - trimState.start).toFixed(1);
+  }
+
+  function syncTrimFromInputs() {
+    if (!trimState.total) return;
+    var start = Math.max(0, Number(byId("wss-start").value || 0));
+    var duration = Math.min(10, Math.max(0.1, Number(byId("wss-duration").value || 5)));
+    trimState.start = Math.min(start, trimState.total - 0.1);
+    trimState.end = Math.min(trimState.total, trimState.start + duration);
+    updateTrim();
+  }
+
+  function initTrim() {
+    var video = byId("wss-source-video");
+    trimState.total = Number.isFinite(video.duration) ? video.duration : 0;
+    trimState.start = 0;
+    trimState.end = trimState.total ? Math.min(10, trimState.total) : 0;
+    byId("wss-trim").hidden = !trimState.total;
+    updateCropBox();
+    updateTrim();
+    if (trimState.total) video.currentTime = 0;
   }
 
   function updatePreview(info) {
@@ -178,18 +234,72 @@
     byId("wss-ratios").addEventListener("click", function (event) {
       var button = event.target.closest("button[data-ratio]");
       if (!button) return;
-      cropState.ratio = Number(button.dataset.ratio);
-      Array.prototype.forEach.call(this.querySelectorAll("button"), function (item) {
-        item.classList.toggle("active", item === button);
-      });
-      updateCropBox();
+      if (button.dataset.ratio === "custom") return applyCustomRatio(button);
+      setRatio(Number(button.dataset.ratio), button);
+    });
+    byId("wss-ratio-w").addEventListener("input", function () {
+      applyCustomRatio(byId("wss-ratios").querySelector('button[data-ratio="custom"]'));
+    });
+    byId("wss-ratio-h").addEventListener("input", function () {
+      applyCustomRatio(byId("wss-ratios").querySelector('button[data-ratio="custom"]'));
     });
     byId("wss-crop-scale").addEventListener("input", function () {
       cropState.scale = Number(this.value);
       byId("wss-crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
       updateCropBox();
     });
-    window.addEventListener("resize", updateCropBox);
+    byId("wss-start").addEventListener("input", syncTrimFromInputs);
+    byId("wss-duration").addEventListener("input", syncTrimFromInputs);
+    window.addEventListener("resize", function () {
+      updateCropBox();
+      updateTrim();
+    });
+  }
+
+  function setupTrimControls() {
+    var track = byId("wss-trim-track");
+    var video = byId("wss-source-video");
+    var active = null;
+    var startX = 0;
+    var originStart = 0;
+    var originEnd = 0;
+    track.addEventListener("pointerdown", function (event) {
+      if (!trimState.total) return;
+      active = event.target.id === "wss-trim-start" ? "start" : event.target.id === "wss-trim-end" ? "end" : "window";
+      startX = event.clientX;
+      originStart = trimState.start;
+      originEnd = trimState.end;
+      event.target.setPointerCapture(event.pointerId);
+    });
+    window.addEventListener("pointermove", function (event) {
+      if (!active) return;
+      var width = Math.max(1, track.getBoundingClientRect().width);
+      var delta = (event.clientX - startX) / width * trimState.total;
+      var maxEnd = Math.min(10, trimState.total);
+      if (active === "start") {
+        trimState.start = Math.max(0, Math.min(originEnd - 0.1, originStart + delta));
+      } else if (active === "end") {
+        trimState.end = Math.min(maxEnd, Math.max(originStart + 0.1, originEnd + delta));
+      } else {
+        var length = originEnd - originStart;
+        trimState.start = Math.max(0, Math.min(maxEnd - length, originStart + delta));
+        trimState.end = trimState.start + length;
+      }
+      updateTrim();
+    });
+    window.addEventListener("pointerup", function () {
+      if (!active) return;
+      active = null;
+      if (!video.paused) video.currentTime = trimState.start;
+    });
+    video.addEventListener("timeupdate", function () {
+      if (video.hidden || !trimState.total) return;
+      if (video.currentTime >= trimState.end - 0.02 || video.currentTime < trimState.start) {
+        video.pause();
+        video.currentTime = trimState.start;
+      }
+      updateTrim();
+    });
   }
 
   function boot() {
@@ -211,11 +321,22 @@
       '<button type="button" data-ratio="0.75">3:4</button>' +
       '<button type="button" data-ratio="0.5625">9:16</button>' +
       '<button type="button" data-ratio="1.7778">16:9</button>' +
+      '<button type="button" data-ratio="custom">Custom</button>' +
+      '<label class="wss-ratio-custom"><input id="wss-ratio-w" type="number" min="1" max="99" value="16"><span>:</span><input id="wss-ratio-h" type="number" min="1" max="99" value="9"></label>' +
       '</div></div>' +
       '<div class="wss-crop-stage" id="wss-crop-stage">' +
       '<video id="wss-source-video" playsinline controls muted hidden></video>' +
       '<img id="wss-source-image" alt="Preview sumber" hidden>' +
       '<div class="wss-crop-box" id="wss-crop-box"></div>' +
+      '</div>' +
+      '<div class="wss-trim" id="wss-trim" hidden>' +
+      '<div class="wss-trim-track" id="wss-trim-track">' +
+      '<div class="wss-trim-window" id="wss-trim-window"></div>' +
+      '<div class="wss-trim-playhead" id="wss-trim-playhead"></div>' +
+      '<div class="wss-trim-handle wss-trim-start" id="wss-trim-start"></div>' +
+      '<div class="wss-trim-handle wss-trim-end" id="wss-trim-end"></div>' +
+      '</div>' +
+      '<div class="wss-trim-labels"><span id="wss-trim-start-label">0.0 dtk</span><span id="wss-trim-end-label">0.0 dtk</span></div>' +
       '</div>' +
       '<label class="wss-range">Ukuran crop <input id="wss-crop-scale" type="range" min="0.5" max="1" step="0.05" value="1"><span id="wss-crop-scale-value">100%</span></label>' +
       '</div>' +
@@ -235,6 +356,7 @@
     document.body.appendChild(root);
 
     setupCropControls();
+    setupTrimControls();
     var visualInfo = null;
     updatePreview(null);
     syncToggles(null);
