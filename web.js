@@ -373,6 +373,15 @@
     var startX = 0;
     var originStart = 0;
     var originEnd = 0;
+    function clampPlayhead() {
+      if (!trimState.total) return;
+      var max = Math.min(10, trimState.total);
+      if (video.currentTime < trimState.start || video.currentTime >= max - 0.02) video.currentTime = trimState.start;
+    }
+    function playVideo() {
+      clampPlayhead();
+      video.play().catch(function () {});
+    }
     track.addEventListener("pointerdown", function (event) {
       if (!trimState.total) return;
       active = event.target.id === "trim-start" ? "start" : event.target.id === "trim-end" ? "end" : "window";
@@ -400,16 +409,12 @@
     window.addEventListener("pointerup", function () {
       if (!active) return;
       active = null;
-      if (!video.paused) video.currentTime = trimState.start;
+      clampPlayhead();
     });
     byId("play-toggle").addEventListener("click", function () {
       if (video.hidden || !trimState.total) return;
-      if (video.paused) {
-        if (video.currentTime < trimState.start || video.currentTime >= trimState.end) video.currentTime = trimState.start;
-        video.play().catch(function () {});
-      } else {
-        video.pause();
-      }
+      if (video.paused) playVideo();
+      else video.pause();
     });
     byId("scrub").addEventListener("input", function () {
       if (video.hidden || !trimState.total) return;
@@ -424,14 +429,15 @@
     video.addEventListener("pause", function () {
       byId("play-toggle").textContent = "Putar";
     });
-    video.addEventListener("timeupdate", function () {
-      if (video.hidden || !trimState.total) return;
-      if (video.currentTime >= trimState.end - 0.02 || video.currentTime < trimState.start) {
+    function tick() {
+      if (!video.hidden && trimState.total && !video.paused && !video.seeking && video.currentTime >= trimState.end - 0.02) {
         video.pause();
         video.currentTime = trimState.start;
       }
       updateTrim();
-    });
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   })();
 
   byId("visual").addEventListener("change", async function () {
