@@ -62,6 +62,23 @@ h2 {
   margin-bottom: 16px;
 }
 
+.advanced {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.advanced summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+.advanced[open] summary {
+  margin-bottom: 12px;
+}
+
 .switches {
   display: flex;
   flex-wrap: wrap;

@@ -10,7 +10,7 @@
   <main class="card">
     <header>
       <h1>Stiker Suara Lokal</h1>
-      <p class="sub">Buat stiker WhatsApp bersuara langsung di browser. Tanpa server, tanpa biaya.</p>
+      <p class="sub">Upload → Bikin Stiker → Add to WhatsApp. Langsung jadi stiker di chat.</p>
     </header>
 
     <label class="field single">
@@ -19,37 +19,40 @@
       <small id="visual-info">Belum dipilih</small>
     </label>
 
-    <div class="grid compact">
-      <label class="field">
-        <span>Mulai (detik)</span>
-        <input id="start" type="number" min="0" step="0.1" value="0">
-      </label>
-      <label class="field">
-        <span>Durasi (maks 10)</span>
-        <input id="duration" type="number" min="0.1" max="10" step="0.1" value="5">
-      </label>
-      <label class="field">
-        <span>Nama paket</span>
-        <input id="pack" type="text" placeholder="Stiker Saya">
-      </label>
-      <label class="field">
-        <span>Penulis</span>
-        <input id="author" type="text" placeholder="Saya">
-      </label>
-      <label class="field">
-        <span>Tujuan WA</span>
-        <select id="target">
-          <option value="active">Chat yang dibuka</option>
-          <option value="self">Kirim ke saya</option>
-        </select>
-      </label>
-    </div>
+    <details class="advanced">
+      <summary>Pengaturan (opsional)</summary>
+      <div class="grid compact">
+        <label class="field">
+          <span>Mulai (detik)</span>
+          <input id="start" type="number" min="0" step="0.1" value="0">
+        </label>
+        <label class="field">
+          <span>Durasi (maks 10)</span>
+          <input id="duration" type="number" min="0.1" max="10" step="0.1" value="5">
+        </label>
+        <label class="field">
+          <span>Nama paket</span>
+          <input id="pack" type="text" placeholder="Stiker Saya">
+        </label>
+        <label class="field">
+          <span>Penulis</span>
+          <input id="author" type="text" placeholder="Saya">
+        </label>
+        <label class="field">
+          <span>Tujuan WA</span>
+          <select id="target">
+            <option value="active">Chat yang dibuka</option>
+            <option value="self">Kirim ke saya</option>
+          </select>
+        </label>
+      </div>
 
-    <div class="switches">
-      <label class="switch"><input id="crop" type="checkbox" checked><span>Crop kotak</span></label>
-      <label class="switch"><input id="sound-toggle" type="checkbox" checked><span>Suara dari video</span></label>
-    </div>
-    <p id="toggle-note" class="hint">Suara otomatis mati untuk gambar/GIF.</p>
+      <div class="switches">
+        <label class="switch"><input id="crop" type="checkbox" checked><span>Crop kotak</span></label>
+        <label class="switch"><input id="sound-toggle" type="checkbox" checked><span>Suara dari video</span></label>
+      </div>
+      <p id="toggle-note" class="hint">Suara otomatis mati untuk gambar/GIF.</p>
+    </details>
 
     <button id="go" class="primary" type="button">Bikin Stiker</button>
     <pre id="status" aria-live="polite">Siap.</pre>
@@ -66,11 +69,11 @@
       <p id="meta"></p>
       <div class="actions">
         <button id="download" type="button">Download .webp</button>
-        <button id="share" class="primary" type="button">Send to WhatsApp</button>
+        <button id="share" class="primary" type="button">Add to WhatsApp</button>
       </div>
     </section>
 
-    <p class="note"><strong>Send to WhatsApp</strong> butuh ekstensi Stiker Suara Lokal terpasang di Chrome. Tanpa ekstensi, tombol hanya meng-download file; berbagi file biasa ke WhatsApp akan jadi gambar, bukan stiker suara.</p>
+    <p class="note">Pasang ekstensi <strong>Stiker Suara Lokal</strong> sekali. Setelah itu cukup upload → Bikin Stiker → <strong>Add to WhatsApp</strong>. Tanpa ekstensi, file hanya ter-download.</p>
   </main>
 
   <script src="lib/ogg.js"></script>

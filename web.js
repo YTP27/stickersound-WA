@@ -147,16 +147,16 @@
     var target = byId("target") ? byId("target").value : "active";
     var ext = await sendToExtension(current, target);
     if (ext && ext.ok) {
-      log("Terkirim sebagai stiker" + (current.withSound ? " bersuara" : "") + " lewat WA Web.");
+      log("Berhasil ditambahkan ke WhatsApp" + (current.withSound ? " dengan suara." : "."));
       return;
     }
     var error = ext && ext.error ? ext.error : "Ekstensi tidak terdeteksi";
     if (/Could not establish connection|Receiving end does not exist|Invalid extension id/i.test(error)) {
       download();
-      log("Ekstensi belum terpasang. File ter-download sebagai cadangan; pasang ekstensi untuk kirim stiker suara asli.");
+      log("Pasang ekstensi Stiker Suara Lokal sekali. Setelah itu tombol ini langsung kirim stiker; file ter-download sebagai cadangan.");
       return;
     }
-    log("Gagal kirim lewat ekstensi: " + error);
+    log("Belum bisa kirim: " + error);
   }
 
   if (!NS || !NS.convert || !NS.audio) {
@@ -242,7 +242,8 @@
       byId("meta").textContent = meta.join(" | ");
       current = result;
       byId("result").hidden = false;
-      log(result.withSound ? "Selesai. Coba putar suaranya di pemutar atas." : "Selesai. Stiker tanpa suara.");
+      log("Selesai. Klik Add to WhatsApp buat kirim ke chat.");
+      byId("share").focus();
     } catch (e) {
       log("Error: " + (e && e.message ? e.message : String(e)));
     } finally {
