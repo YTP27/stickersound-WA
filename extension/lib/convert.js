@@ -3,13 +3,13 @@
   var SIDE = 512;
   var MAX_WEBP = 950000;
   var COMBOS = [
-    { side: 512, fps: 10, q: 0.72 },
-    { side: 512, fps: 8, q: 0.68 },
-    { side: 384, fps: 12, q: 0.65 },
-    { side: 384, fps: 8, q: 0.6 },
-    { side: 320, fps: 8, q: 0.55 },
-    { side: 256, fps: 6, q: 0.48 },
-    { side: 192, fps: 5, q: 0.4 }
+    { side: 512, fps: 30, q: 0.72 },
+    { side: 512, fps: 30, q: 0.6 },
+    { side: 384, fps: 30, q: 0.62 },
+    { side: 384, fps: 30, q: 0.5 },
+    { side: 320, fps: 30, q: 0.5 },
+    { side: 256, fps: 30, q: 0.45 },
+    { side: 192, fps: 30, q: 0.38 }
   ];
   var STILL_COMBOS = [
     { side: 512, q: 0.75 },
@@ -281,7 +281,7 @@
       }
     }
 
-    var fps = kind === "image" ? 1 : visualDur <= 4 ? 15 : visualDur <= 7 ? 12 : 10;
+    var fps = kind === "image" ? 1 : 30;
     onProgress("Membaca gambar…", 0.05);
     var captured;
     if (kind === "video") captured = await captureVideo(visualFile, start, visualDur, fps, SIDE, onProgress, crop);
