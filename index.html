@@ -26,7 +26,8 @@
         <strong>Preview & crop</strong>
         <button type="button" id="play-toggle" class="play-button">Putar</button>
         <div class="ratios" id="ratios">
-          <button type="button" data-ratio="1" class="active">1:1</button>
+          <button type="button" data-ratio="free" class="active">Bebas</button>
+          <button type="button" data-ratio="1">1:1</button>
           <button type="button" data-ratio="0.8">4:5</button>
           <button type="button" data-ratio="0.75">3:4</button>
           <button type="button" data-ratio="0.5625">9:16</button>
@@ -38,7 +39,12 @@
       <div class="crop-stage" id="crop-stage">
         <video id="source-video" playsinline controls hidden></video>
         <img id="source-image" alt="Preview sumber" hidden>
-        <div class="crop-box" id="crop-box"></div>
+        <div class="crop-box" id="crop-box">
+          <span class="crop-handle" data-handle="nw"></span>
+          <span class="crop-handle" data-handle="ne"></span>
+          <span class="crop-handle" data-handle="sw"></span>
+          <span class="crop-handle" data-handle="se"></span>
+        </div>
       </div>
       <div class="trim" id="trim" hidden>
         <div class="trim-track" id="trim-track">

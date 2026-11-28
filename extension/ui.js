@@ -1,7 +1,7 @@
 (function () {
   var NS = window.WSSound;
   var MAX_DURATION = 20;
-  var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
+  var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5, free: true, rect: { x: 0.5, y: 0.5, w: 1, h: 1 }, lastScale: 1 };
   var cropGeometry = null;
   var previewUrl = null;
   var trimState = { total: 0, start: 0, end: 0 };
@@ -76,9 +76,29 @@
       : "Suara otomatis mati untuk gambar/GIF.";
   }
 
+  function activeMedia() {
+    return byId("wss-source-video").hidden ? byId("wss-source-image") : byId("wss-source-video");
+  }
+
+  function syncStageSize() {
+    var stage = byId("wss-crop-stage");
+    var media = activeMedia();
+    var sourceW = media.videoWidth || media.naturalWidth || 0;
+    var sourceH = media.videoHeight || media.naturalHeight || 0;
+    if (!sourceW || !sourceH) return;
+    var parent = stage.parentElement;
+    var style = parent ? getComputedStyle(parent) : null;
+    var hostWidth = parent ? parent.clientWidth - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0) : stage.clientWidth;
+    var width = Math.min(Math.max(120, hostWidth), 320 * sourceW / sourceH);
+    var height = width * sourceH / sourceW;
+    stage.style.width = width + "px";
+    stage.style.height = height + "px";
+    updateCropBox();
+  }
+
   function mediaBox() {
     var stage = byId("wss-crop-stage");
-    var media = byId("wss-source-video").hidden ? byId("wss-source-image") : byId("wss-source-video");
+    var media = activeMedia();
     var sourceW = media.videoWidth || media.naturalWidth || 1;
     var sourceH = media.videoHeight || media.naturalHeight || 1;
     var rect = stage.getBoundingClientRect();
@@ -95,15 +115,38 @@
     };
   }
 
+  function cropBase(media, ratio) {
+    var width = Math.min(media.width, media.height * ratio);
+    return { width: width, height: width / ratio };
+  }
+
+  function cropSize(media) {
+    if (cropState.free) return { width: media.width * cropState.rect.w, height: media.height * cropState.rect.h };
+    var base = cropBase(media, cropState.ratio);
+    return { width: base.width * cropState.scale, height: base.height * cropState.scale };
+  }
+
   function updateCropBox() {
     if (byId("wss-source-video").hidden && byId("wss-source-image").hidden) return;
     var media = mediaBox();
-    var width = Math.min(media.width, media.height * cropState.ratio) * cropState.scale;
-    var height = width / cropState.ratio;
-    var maxX = Math.max(0, media.width - width);
-    var maxY = Math.max(0, media.height - height);
-    var left = media.left + maxX * cropState.x;
-    var top = media.top + maxY * cropState.y;
+    var size = cropSize(media);
+    var width = Math.min(media.width, Math.max(1, size.width));
+    var height = Math.min(media.height, Math.max(1, size.height));
+    var left;
+    var top;
+    if (cropState.free) {
+      cropState.rect.w = width / media.width;
+      cropState.rect.h = height / media.height;
+      cropState.rect.x = Math.min(1 - cropState.rect.w / 2, Math.max(cropState.rect.w / 2, cropState.rect.x));
+      cropState.rect.y = Math.min(1 - cropState.rect.h / 2, Math.max(cropState.rect.h / 2, cropState.rect.y));
+      left = media.left + (cropState.rect.x - cropState.rect.w / 2) * media.width;
+      top = media.top + (cropState.rect.y - cropState.rect.h / 2) * media.height;
+    } else {
+      var maxX = Math.max(0, media.width - width);
+      var maxY = Math.max(0, media.height - height);
+      left = media.left + maxX * cropState.x;
+      top = media.top + maxY * cropState.y;
+    }
     var box = byId("wss-crop-box");
     box.style.left = left + "px";
     box.style.top = top + "px";
@@ -125,11 +168,29 @@
     };
   }
 
+  function setActiveRatioButton(activeButton) {
+    Array.prototype.forEach.call(byId("wss-ratios").querySelectorAll("button[data-ratio]"), function (item) {
+      item.classList.toggle("active", item === activeButton);
+    });
+  }
+
+  function resetScaleSlider() {
+    byId("wss-crop-scale").value = "1";
+    byId("wss-crop-scale-value").textContent = "100%";
+    cropState.lastScale = 1;
+  }
+
   function showPreview(file) {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
+    cropState.ratio = 1;
+    cropState.scale = 1;
     cropState.x = 0.5;
     cropState.y = 0.5;
+    cropState.free = true;
+    cropState.rect = { x: 0.5, y: 0.5, w: 1, h: 1 };
+    resetScaleSlider();
+    setActiveRatioButton(byId("wss-ratios").querySelector('button[data-ratio="free"]'));
     var video = byId("wss-source-video");
     var image = byId("wss-source-image");
     if (NS.convert.isVideo(file)) {
@@ -140,7 +201,7 @@
       video.muted = false;
       video.volume = 1;
       video.onloadedmetadata = function () {
-        updateCropBox();
+        syncStageSize();
         initTrim();
       };
       video.load();
@@ -151,17 +212,36 @@
       byId("wss-trim").hidden = true;
       image.src = previewUrl;
       image.hidden = false;
-      image.onload = updateCropBox;
+      image.onload = syncStageSize;
     }
     byId("wss-editor").hidden = false;
-    updateCropBox();
+    syncStageSize();
   }
 
   function setRatio(ratio, activeButton) {
+    cropState.free = false;
     cropState.ratio = ratio;
-    Array.prototype.forEach.call(byId("wss-ratios").querySelectorAll("button[data-ratio]"), function (item) {
-      item.classList.toggle("active", item === activeButton);
-    });
+    cropState.scale = 1;
+    cropState.x = 0.5;
+    cropState.y = 0.5;
+    resetScaleSlider();
+    setActiveRatioButton(activeButton);
+    updateCropBox();
+  }
+
+  function setFreeRatio(activeButton) {
+    if (!cropState.free && cropGeometry) {
+      var media = mediaBox();
+      cropState.rect = {
+        x: (cropGeometry.left - media.left + cropGeometry.width / 2) / media.width,
+        y: (cropGeometry.top - media.top + cropGeometry.height / 2) / media.height,
+        w: cropGeometry.width / media.width,
+        h: cropGeometry.height / media.height
+      };
+    }
+    cropState.free = true;
+    resetScaleSlider();
+    setActiveRatioButton(activeButton);
     updateCropBox();
   }
 
@@ -225,21 +305,84 @@
 
   function setupCropControls() {
     var box = byId("wss-crop-box");
+    function applyScale(value) {
+      var scale = Number(value);
+      if (cropState.free) {
+        var factor = scale / cropState.lastScale;
+        cropState.rect.w = Math.min(1, Math.max(0.05, cropState.rect.w * factor));
+        cropState.rect.h = Math.min(1, Math.max(0.05, cropState.rect.h * factor));
+        cropState.lastScale = scale;
+      } else {
+        cropState.scale = scale;
+      }
+      byId("wss-crop-scale-value").textContent = Math.round(scale * 100) + "%";
+      updateCropBox();
+    }
+    function resizeWithHandle(handle, media, origin, dx, dy) {
+      var dirX = /e/.test(handle) ? 1 : -1;
+      var dirY = /s/.test(handle) ? 1 : -1;
+      var anchorX = dirX > 0 ? origin.left : origin.left + origin.width;
+      var anchorY = dirY > 0 ? origin.top : origin.top + origin.height;
+      var maxW = dirX > 0 ? media.left + media.width - anchorX : anchorX - media.left;
+      var maxH = dirY > 0 ? media.top + media.height - anchorY : anchorY - media.top;
+      var width = Math.max(8, Math.min(maxW, origin.width + dirX * dx));
+      var height = Math.max(8, Math.min(maxH, origin.height + dirY * dy));
+      if (!cropState.free) {
+        var fw = width / Math.max(1, origin.width);
+        var fh = height / Math.max(1, origin.height);
+        var factor = Math.abs(fw - 1) >= Math.abs(fh - 1) ? fw : fh;
+        width = origin.width * factor;
+        height = origin.height * factor;
+        var cap = Math.min(maxW / Math.max(1, width), maxH / Math.max(1, height), 1);
+        if (cap < 1) {
+          width *= cap;
+          height *= cap;
+        }
+      }
+      var left = dirX > 0 ? anchorX : anchorX - width;
+      var top = dirY > 0 ? anchorY : anchorY - height;
+      if (cropState.free) {
+        cropState.rect.w = width / media.width;
+        cropState.rect.h = height / media.height;
+        cropState.rect.x = (left - media.left + width / 2) / media.width;
+        cropState.rect.y = (top - media.top + height / 2) / media.height;
+      } else {
+        var base = cropBase(media, cropState.ratio);
+        cropState.scale = width / base.width;
+        var maxX = Math.max(0, media.width - width);
+        var maxY = Math.max(0, media.height - height);
+        cropState.x = maxX ? (left - media.left) / maxX : 0.5;
+        cropState.y = maxY ? (top - media.top) / maxY : 0.5;
+      }
+      updateCropBox();
+    }
     box.addEventListener("pointerdown", function (event) {
       event.preventDefault();
+      var handle = event.target.dataset && event.target.dataset.handle;
       var media = mediaBox();
-      var startX = event.clientX;
-      var startY = event.clientY;
+      var origin = { left: cropGeometry.left, top: cropGeometry.top, width: cropGeometry.width, height: cropGeometry.height };
       var originX = cropState.x;
       var originY = cropState.y;
+      var originRect = { x: cropState.rect.x, y: cropState.rect.y };
+      var startX = event.clientX;
+      var startY = event.clientY;
       box.setPointerCapture(event.pointerId);
       function move(moveEvent) {
-        var width = Math.min(media.width, media.height * cropState.ratio) * cropState.scale;
-        var height = width / cropState.ratio;
-        var dx = (moveEvent.clientX - startX) / Math.max(1, media.width - width);
-        var dy = (moveEvent.clientY - startY) / Math.max(1, media.height - height);
-        cropState.x = Math.min(1, Math.max(0, originX + dx));
-        cropState.y = Math.min(1, Math.max(0, originY + dy));
+        var dx = moveEvent.clientX - startX;
+        var dy = moveEvent.clientY - startY;
+        if (handle) return resizeWithHandle(handle, media, origin, dx, dy);
+        var size = cropSize(media);
+        var halfW = size.width / media.width / 2;
+        var halfH = size.height / media.height / 2;
+        if (cropState.free) {
+          cropState.rect.x = Math.min(1 - halfW, Math.max(halfW, originRect.x + dx / media.width));
+          cropState.rect.y = Math.min(1 - halfH, Math.max(halfH, originRect.y + dy / media.height));
+        } else {
+          var maxX = Math.max(1, media.width - size.width);
+          var maxY = Math.max(1, media.height - size.height);
+          cropState.x = Math.min(1, Math.max(0, originX + dx / maxX));
+          cropState.y = Math.min(1, Math.max(0, originY + dy / maxY));
+        }
         updateCropBox();
       }
       function stop() {
@@ -254,6 +397,7 @@
     byId("wss-ratios").addEventListener("click", function (event) {
       var button = event.target.closest("button[data-ratio]");
       if (!button) return;
+      if (button.dataset.ratio === "free") return setFreeRatio(button);
       if (button.dataset.ratio === "custom") return applyCustomRatio(button);
       setRatio(Number(button.dataset.ratio), button);
     });
@@ -264,14 +408,12 @@
       applyCustomRatio(byId("wss-ratios").querySelector('button[data-ratio="custom"]'));
     });
     byId("wss-crop-scale").addEventListener("input", function () {
-      cropState.scale = Number(this.value);
-      byId("wss-crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
-      updateCropBox();
+      applyScale(this.value);
     });
     bindNumberCommit("wss-start", syncTrimFromInputs);
     bindNumberCommit("wss-duration", syncTrimFromInputs);
     window.addEventListener("resize", function () {
-      updateCropBox();
+      syncStageSize();
       updateTrim();
     });
   }
@@ -365,7 +507,8 @@
       '<div class="wss-editor-head"><strong>Preview & crop</strong>' +
       '<button type="button" id="wss-play-toggle" class="wss-play-button">Putar</button>' +
       '<div class="wss-ratios" id="wss-ratios">' +
-      '<button type="button" data-ratio="1" class="active">1:1</button>' +
+      '<button type="button" data-ratio="free" class="active">Bebas</button>' +
+      '<button type="button" data-ratio="1">1:1</button>' +
       '<button type="button" data-ratio="0.8">4:5</button>' +
       '<button type="button" data-ratio="0.75">3:4</button>' +
       '<button type="button" data-ratio="0.5625">9:16</button>' +
@@ -376,7 +519,12 @@
       '<div class="wss-crop-stage" id="wss-crop-stage">' +
       '<video id="wss-source-video" playsinline controls hidden></video>' +
       '<img id="wss-source-image" alt="Preview sumber" hidden>' +
-      '<div class="wss-crop-box" id="wss-crop-box"></div>' +
+      '<div class="wss-crop-box" id="wss-crop-box">' +
+      '<span class="wss-crop-handle" data-handle="nw"></span>' +
+      '<span class="wss-crop-handle" data-handle="ne"></span>' +
+      '<span class="wss-crop-handle" data-handle="sw"></span>' +
+      '<span class="wss-crop-handle" data-handle="se"></span>' +
+      '</div>' +
       '</div>' +
       '<div class="wss-trim" id="wss-trim" hidden>' +
       '<div class="wss-trim-track" id="wss-trim-track">' +

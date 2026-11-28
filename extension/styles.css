@@ -196,7 +196,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 9;
+  max-width: 100%;
   margin-top: 8px;
   overflow: hidden;
   border-radius: 8px;
@@ -206,13 +206,14 @@
 .wss-crop-stage video,
 .wss-crop-stage img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
 .wss-crop-box {
   position: absolute;
+  box-sizing: border-box;
   border: 2px solid #ffffff;
   border-radius: 3px;
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
@@ -240,6 +241,21 @@
   right: 0;
   height: 1px;
 }
+
+.wss-crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #ffffff;
+  border-radius: 3px;
+  background: #25d366;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.wss-crop-handle[data-handle="nw"] { left: -7px; top: -7px; cursor: nwse-resize; }
+.wss-crop-handle[data-handle="ne"] { right: -7px; top: -7px; cursor: nesw-resize; }
+.wss-crop-handle[data-handle="sw"] { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.wss-crop-handle[data-handle="se"] { right: -7px; bottom: -7px; cursor: nwse-resize; }
 
 #wss-panel .wss-range,
 #wss-panel .wss-switch {
