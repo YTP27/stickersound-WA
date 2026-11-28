@@ -172,7 +172,7 @@
     return stickerAudio;
   }
 
-  async function sendSticker(chat, webpBlob, side, isAnimated, stickerAudio) {
+  async function sendSticker(chat, webpBlob, side, isAnimated, stickerAudio, withSound) {
     var Opaque = def("WAWebMediaOpaqueData");
     var MediaPrep = def("WAWebMediaPrep");
     var opaque = await Opaque.createFromData(webpBlob, "image/webp");
@@ -184,7 +184,7 @@
       fullWidth: side || 512,
       fullHeight: side || 512,
       isAnimated: Boolean(isAnimated),
-      emojis: ["sound"]
+      emojis: withSound ? ["sound"] : ["sticker"]
     };
     var prep = new MediaPrep("sticker", Promise.resolve(data));
     var res = await prep.sendToChat({ chat: chat, options: stickerAudio ? { stickerAudio: stickerAudio } : {} });
@@ -205,8 +205,9 @@
     forceSoundStickers();
     var chat = options.target === "self" ? await getSelfChat() : getActiveChat();
     if (!chat) throw new Error("Buka chat tujuan dulu, atau pilih Kirim ke saya");
-    var stickerAudio = await uploadAudio(result.ogg, result.seconds || result.duration, chat);
-    return await sendSticker(chat, result.webp, result.side, result.isAnimated, stickerAudio);
+    var withSound = Boolean(result.withSound && result.ogg);
+    var stickerAudio = withSound ? await uploadAudio(result.ogg, result.seconds || result.duration, chat) : null;
+    return await sendSticker(chat, result.webp, result.side, result.isAnimated, stickerAudio, withSound);
   }
 
   NS.wa = { publish: publish, forceSoundStickers: forceSoundStickers, waitLoader: waitLoader };

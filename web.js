@@ -1,6 +1,7 @@
 (function () {
   var NS = window.WSSound;
   var status = document.getElementById("status");
+  var EXTENSION_ID = "khobhlgeffhblbmpbaacpeklpkdjkabj";
 
   function byId(id) {
     return document.getElementById(id);
@@ -106,33 +107,56 @@
     }, 1000);
   }
 
+  async function blobToBase64(blob) {
+    var bytes = new Uint8Array(await blob.arrayBuffer());
+    var text = "";
+    for (var i = 0; i < bytes.length; i += 8192) {
+      text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(text);
+  }
+
+  async function sendToExtension(result, target) {
+    if (!window.chrome || !window.chrome.runtime || typeof window.chrome.runtime.sendMessage !== "function") return null;
+    var payload = {
+      webp: await blobToBase64(result.webp),
+      ogg: result.ogg ? await blobToBase64(result.ogg) : null,
+      side: result.side,
+      fps: result.fps,
+      isAnimated: Boolean(result.isAnimated),
+      seconds: result.seconds,
+      duration: result.duration,
+      withSound: Boolean(result.withSound),
+      target: target || "active"
+    };
+    return await new Promise(function (resolve) {
+      try {
+        window.chrome.runtime.sendMessage(EXTENSION_ID, { type: "WSS_PUBLISH", payload: payload }, function (response) {
+          var err = window.chrome.runtime.lastError ? window.chrome.runtime.lastError.message : null;
+          if (err) return resolve({ ok: false, error: err });
+          resolve(response || { ok: false, error: "Ekstensi tidak merespons" });
+        });
+      } catch (e) {
+        resolve({ ok: false, error: e && e.message ? e.message : String(e) });
+      }
+    });
+  }
+
   async function share() {
     if (!current) return;
-    var file = new File([current.webp], "stiker-suara.webp", { type: "image/webp" });
-    var can = false;
-    try {
-      can = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-    } catch (e) {}
-    if (!can || typeof navigator.share !== "function") {
-      download();
-      log("Browser ini tidak bisa berbagi file. File sudah ter-download; kirim dari WhatsApp.");
+    var target = byId("target") ? byId("target").value : "active";
+    var ext = await sendToExtension(current, target);
+    if (ext && ext.ok) {
+      log("Terkirim sebagai stiker" + (current.withSound ? " bersuara" : "") + " lewat WA Web.");
       return;
     }
-    try {
-      await navigator.share({
-        files: [file],
-        title: "Stiker Suara",
-        text: "Stiker suara buatan lokal"
-      });
-      log("Dialog berbagi terbuka. Pilih WhatsApp, lalu tekan Kirim di sana.");
-    } catch (e) {
-      if (e && e.name === "AbortError") {
-        log("Dibatalkan.");
-        return;
-      }
+    var error = ext && ext.error ? ext.error : "Ekstensi tidak terdeteksi";
+    if (/Could not establish connection|Receiving end does not exist|Invalid extension id/i.test(error)) {
       download();
-      log("Share gagal: " + (e && e.message ? e.message : String(e)) + ". File sudah ter-download; kirim manual dari WhatsApp.");
+      log("Ekstensi belum terpasang. File ter-download sebagai cadangan; pasang ekstensi untuk kirim stiker suara asli.");
+      return;
     }
+    log("Gagal kirim lewat ekstensi: " + error);
   }
 
   if (!NS || !NS.convert || !NS.audio) {
