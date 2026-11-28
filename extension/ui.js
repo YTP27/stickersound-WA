@@ -125,6 +125,8 @@
       image.removeAttribute("src");
       video.src = previewUrl;
       video.hidden = false;
+      video.muted = false;
+      video.volume = 1;
       video.onloadedmetadata = function () {
         updateCropBox();
         initTrim();
@@ -351,7 +353,7 @@
       '<label class="wss-ratio-custom"><input id="wss-ratio-w" type="number" min="1" max="99" value="16"><span>:</span><input id="wss-ratio-h" type="number" min="1" max="99" value="9"></label>' +
       '</div></div>' +
       '<div class="wss-crop-stage" id="wss-crop-stage">' +
-      '<video id="wss-source-video" playsinline controls muted hidden></video>' +
+      '<video id="wss-source-video" playsinline controls hidden></video>' +
       '<img id="wss-source-image" alt="Preview sumber" hidden>' +
       '<div class="wss-crop-box" id="wss-crop-box"></div>' +
       '</div>' +

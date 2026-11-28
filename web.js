@@ -240,6 +240,8 @@
       image.removeAttribute("src");
       video.src = previewUrl;
       video.hidden = false;
+      video.muted = false;
+      video.volume = 1;
       video.onloadedmetadata = function () {
         updateCropBox();
         initTrim();
