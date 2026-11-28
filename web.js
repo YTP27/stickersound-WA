@@ -2,6 +2,7 @@
   var NS = window.WSSound;
   var status = document.getElementById("status");
   var EXTENSION_ID = "khobhlgeffhblbmpbaacpeklpkdjkabj";
+  var MAX_DURATION = 20;
   var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
   var cropGeometry = null;
   var previewUrl = null;
@@ -9,6 +10,17 @@
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function bindNumberCommit(id, apply) {
+    var input = byId(id);
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        apply();
+      }
+    });
+    input.addEventListener("change", apply);
   }
 
   function setStatus(text, append) {
@@ -286,18 +298,21 @@
     byId("trim-playhead").style.left = Math.min(100, Math.max(0, video.currentTime / trimState.total * 100)) + "%";
     byId("trim-start-label").textContent = trimState.start.toFixed(1) + " dtk";
     byId("trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
-    byId("start").value = trimState.start.toFixed(1);
-    byId("duration").value = (trimState.end - trimState.start).toFixed(1);
+    var startField = byId("start");
+    var durationField = byId("duration");
+    var scrubField = byId("scrub");
+    if (document.activeElement !== startField) startField.value = trimState.start.toFixed(1);
+    if (document.activeElement !== durationField) durationField.value = (trimState.end - trimState.start).toFixed(1);
     var progress = (video.currentTime - trimState.start) / Math.max(0.001, trimState.end - trimState.start);
-    byId("scrub").value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
+    if (document.activeElement !== scrubField) scrubField.value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
     byId("time-label").textContent = video.currentTime.toFixed(1) + " dtk";
   }
 
   function syncTrimFromInputs() {
     if (!trimState.total) return;
     var start = Math.max(0, Number(byId("start").value || 0));
-    var duration = Math.min(10, Math.max(0.1, Number(byId("duration").value || 5)));
-    trimState.start = Math.min(start, trimState.total - 0.1);
+    var duration = Math.min(MAX_DURATION, Math.max(0.1, Number(byId("duration").value || 5)));
+    trimState.start = Math.min(start, Math.max(0, trimState.total - 0.1));
     trimState.end = Math.min(trimState.total, trimState.start + duration);
     updateTrim();
   }
@@ -306,7 +321,7 @@
     var video = byId("source-video");
     trimState.total = Number.isFinite(video.duration) ? video.duration : 0;
     trimState.start = 0;
-    trimState.end = trimState.total ? Math.min(10, trimState.total) : 0;
+    trimState.end = trimState.total ? Math.min(MAX_DURATION, trimState.total) : 0;
     byId("trim").hidden = !trimState.total;
     updateCropBox();
     updateTrim();
@@ -347,10 +362,10 @@
       if (button.dataset.ratio === "custom") return applyCustomRatio(button);
       setRatio(Number(button.dataset.ratio), button);
     });
-    byId("ratio-w").addEventListener("input", function () {
+    bindNumberCommit("ratio-w", function () {
       applyCustomRatio(byId("ratios").querySelector('button[data-ratio="custom"]'));
     });
-    byId("ratio-h").addEventListener("input", function () {
+    bindNumberCommit("ratio-h", function () {
       applyCustomRatio(byId("ratios").querySelector('button[data-ratio="custom"]'));
     });
     byId("crop-scale").addEventListener("input", function () {
@@ -358,8 +373,8 @@
       byId("crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
       updateCropBox();
     });
-    byId("start").addEventListener("input", syncTrimFromInputs);
-    byId("duration").addEventListener("input", syncTrimFromInputs);
+    bindNumberCommit("start", syncTrimFromInputs);
+    bindNumberCommit("duration", syncTrimFromInputs);
     window.addEventListener("resize", function () {
       updateCropBox();
       updateTrim();
@@ -375,7 +390,7 @@
     var originEnd = 0;
     function clampPlayhead() {
       if (!trimState.total) return;
-      var max = Math.min(10, trimState.total);
+      var max = Math.min(MAX_DURATION, trimState.total);
       if (video.currentTime < trimState.start || video.currentTime >= max - 0.02) video.currentTime = trimState.start;
     }
     function playVideo() {
@@ -394,7 +409,7 @@
       if (!active) return;
       var width = Math.max(1, track.getBoundingClientRect().width);
       var delta = (event.clientX - startX) / width * trimState.total;
-      var maxEnd = Math.min(10, trimState.total);
+      var maxEnd = Math.min(MAX_DURATION, trimState.total);
       if (active === "start") {
         trimState.start = Math.max(0, Math.min(originEnd - 0.1, originStart + delta));
       } else if (active === "end") {
@@ -455,7 +470,7 @@
       info.textContent = text;
       if (NS.convert.isVideo(file)) {
         var m = text.match(/([0-9.]+) dtk/);
-        if (m) byId("duration").value = Math.min(10, Math.max(0.1, Number(m[1]))).toFixed(1);
+        if (m) byId("duration").value = Math.min(MAX_DURATION, Math.max(0.1, Number(m[1]))).toFixed(1);
       }
     } catch (e) {
       info.textContent = "Gagal membaca";
@@ -469,7 +484,7 @@
     var toggle = byId("sound-toggle");
     var withSound = NS.convert.isVideo(visualFile) && !toggle.disabled && toggle.checked;
     var start = Math.max(0, Number(byId("start").value || 0));
-    var duration = Math.min(10, Math.max(0.1, Number(byId("duration").value || 5)));
+    var duration = Math.min(MAX_DURATION, Math.max(0.1, Number(byId("duration").value || 5)));
     current = null;
     byId("result").hidden = true;
     setBusy(true);

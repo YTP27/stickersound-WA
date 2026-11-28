@@ -1,5 +1,6 @@
 (function () {
   var NS = window.WSSound;
+  var MAX_DURATION = 20;
   var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
   var cropGeometry = null;
   var previewUrl = null;
@@ -7,6 +8,17 @@
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function bindNumberCommit(id, apply) {
+    var input = byId(id);
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        apply();
+      }
+    });
+    input.addEventListener("change", apply);
   }
 
   function log(line) {
@@ -171,18 +183,21 @@
     byId("wss-trim-playhead").style.left = Math.min(100, Math.max(0, video.currentTime / trimState.total * 100)) + "%";
     byId("wss-trim-start-label").textContent = trimState.start.toFixed(1) + " dtk";
     byId("wss-trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
-    byId("wss-start").value = trimState.start.toFixed(1);
-    byId("wss-duration").value = (trimState.end - trimState.start).toFixed(1);
+    var startField = byId("wss-start");
+    var durationField = byId("wss-duration");
+    var scrubField = byId("wss-scrub");
+    if (document.activeElement !== startField) startField.value = trimState.start.toFixed(1);
+    if (document.activeElement !== durationField) durationField.value = (trimState.end - trimState.start).toFixed(1);
     var progress = (video.currentTime - trimState.start) / Math.max(0.001, trimState.end - trimState.start);
-    byId("wss-scrub").value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
+    if (document.activeElement !== scrubField) scrubField.value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
     byId("wss-time-label").textContent = video.currentTime.toFixed(1) + " dtk";
   }
 
   function syncTrimFromInputs() {
     if (!trimState.total) return;
     var start = Math.max(0, Number(byId("wss-start").value || 0));
-    var duration = Math.min(10, Math.max(0.1, Number(byId("wss-duration").value || 5)));
-    trimState.start = Math.min(start, trimState.total - 0.1);
+    var duration = Math.min(MAX_DURATION, Math.max(0.1, Number(byId("wss-duration").value || 5)));
+    trimState.start = Math.min(start, Math.max(0, trimState.total - 0.1));
     trimState.end = Math.min(trimState.total, trimState.start + duration);
     updateTrim();
   }
@@ -191,7 +206,7 @@
     var video = byId("wss-source-video");
     trimState.total = Number.isFinite(video.duration) ? video.duration : 0;
     trimState.start = 0;
-    trimState.end = trimState.total ? Math.min(10, trimState.total) : 0;
+    trimState.end = trimState.total ? Math.min(MAX_DURATION, trimState.total) : 0;
     byId("wss-trim").hidden = !trimState.total;
     updateCropBox();
     updateTrim();
@@ -242,10 +257,10 @@
       if (button.dataset.ratio === "custom") return applyCustomRatio(button);
       setRatio(Number(button.dataset.ratio), button);
     });
-    byId("wss-ratio-w").addEventListener("input", function () {
+    bindNumberCommit("wss-ratio-w", function () {
       applyCustomRatio(byId("wss-ratios").querySelector('button[data-ratio="custom"]'));
     });
-    byId("wss-ratio-h").addEventListener("input", function () {
+    bindNumberCommit("wss-ratio-h", function () {
       applyCustomRatio(byId("wss-ratios").querySelector('button[data-ratio="custom"]'));
     });
     byId("wss-crop-scale").addEventListener("input", function () {
@@ -253,8 +268,8 @@
       byId("wss-crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
       updateCropBox();
     });
-    byId("wss-start").addEventListener("input", syncTrimFromInputs);
-    byId("wss-duration").addEventListener("input", syncTrimFromInputs);
+    bindNumberCommit("wss-start", syncTrimFromInputs);
+    bindNumberCommit("wss-duration", syncTrimFromInputs);
     window.addEventListener("resize", function () {
       updateCropBox();
       updateTrim();
@@ -270,7 +285,7 @@
     var originEnd = 0;
     function clampPlayhead() {
       if (!trimState.total) return;
-      var max = Math.min(10, trimState.total);
+      var max = Math.min(MAX_DURATION, trimState.total);
       if (video.currentTime < trimState.start || video.currentTime >= max - 0.02) video.currentTime = trimState.start;
     }
     function playVideo() {
@@ -289,7 +304,7 @@
       if (!active) return;
       var width = Math.max(1, track.getBoundingClientRect().width);
       var delta = (event.clientX - startX) / width * trimState.total;
-      var maxEnd = Math.min(10, trimState.total);
+      var maxEnd = Math.min(MAX_DURATION, trimState.total);
       if (active === "start") {
         trimState.start = Math.max(0, Math.min(originEnd - 0.1, originStart + delta));
       } else if (active === "end") {
@@ -379,7 +394,7 @@
       '<p id="wss-toggle-note" class="wss-hint">Suara otomatis mati untuk gambar/GIF.</p>' +
       '<div id="wss-row">' +
       '<label for="wss-start">Mulai (detik)<input id="wss-start" type="number" min="0" step="0.1" value="0"></label>' +
-      '<label for="wss-duration">Durasi (maks 10)<input id="wss-duration" type="number" min="0.1" max="10" step="0.1" value="5"></label>' +
+      '<label for="wss-duration">Durasi (maks 20)<input id="wss-duration" type="number" min="0.1" max="20" step="0.1" value="5"></label>' +
       '</div>' +
       '<label for="wss-pack">Nama paket<input id="wss-pack" type="text" placeholder="Stiker Saya"></label>' +
       '<label for="wss-author">Penulis<input id="wss-author" type="text" placeholder="Saya"></label>' +
@@ -415,7 +430,7 @@
         visualInfo = await probeVisual(file);
         if (NS.convert.isVideo(file)) {
           var m = visualInfo.match(/([0-9.]+) dtk/);
-          if (m) byId("wss-duration").value = Math.min(10, Math.max(0.1, Number(m[1]))).toFixed(1);
+          if (m) byId("wss-duration").value = Math.min(MAX_DURATION, Math.max(0.1, Number(m[1]))).toFixed(1);
         }
         updatePreview(visualInfo);
       } catch (e) {
@@ -429,7 +444,7 @@
       var toggle = byId("wss-sound");
       var withSound = NS.convert.isVideo(visualFile) && !toggle.disabled && toggle.checked;
       var start = Math.max(0, Number(byId("wss-start").value || 0));
-      var duration = Math.min(10, Math.max(0.1, Number(byId("wss-duration").value || 5)));
+      var duration = Math.min(MAX_DURATION, Math.max(0.1, Number(byId("wss-duration").value || 5)));
       setBusy(true);
       log("Memulai…");
       try {

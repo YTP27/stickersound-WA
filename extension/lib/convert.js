@@ -261,7 +261,7 @@
   async function buildSticker(options) {
     var visualFile = options.visualFile;
     var start = Math.max(0, Number(options.start) || 0);
-    var dur = Math.min(10, Math.max(0.1, Number(options.duration) || 5));
+    var dur = Math.min(20, Math.max(0.1, Number(options.duration) || 5));
     var onProgress = options.onProgress || function () {};
     var withSound = options.withSound !== false;
     var crop = options.crop || false;
@@ -328,5 +328,5 @@
     };
   }
 
-  NS.convert = { isVideo: isVideo, isGif: isGif, buildSticker: buildSticker, limits: { side: SIDE, maxWebp: MAX_WEBP, maxDuration: 10 } };
+  NS.convert = { isVideo: isVideo, isGif: isGif, buildSticker: buildSticker, limits: { side: SIDE, maxWebp: MAX_WEBP, maxDuration: 20 } };
 })();
