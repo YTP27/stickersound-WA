@@ -24,6 +24,7 @@
     <section id="editor" class="editor" hidden>
       <div class="editor-head">
         <strong>Preview & crop</strong>
+        <button type="button" id="play-toggle" class="play-button">Putar</button>
         <div class="ratios" id="ratios">
           <button type="button" data-ratio="1" class="active">1:1</button>
           <button type="button" data-ratio="0.8">4:5</button>
@@ -47,6 +48,11 @@
           <div class="trim-handle trim-end" id="trim-end"></div>
         </div>
         <div class="trim-labels"><span id="trim-start-label">0.0 dtk</span><span id="trim-end-label">0.0 dtk</span></div>
+        <label class="range scrub">
+          <span>Frame</span>
+          <input id="scrub" type="range" min="0" max="1000" value="0">
+          <span id="time-label">0.0 dtk</span>
+        </label>
       </div>
       <label class="range">
         <span>Ukuran crop</span>

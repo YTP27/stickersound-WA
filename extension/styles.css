@@ -153,6 +153,22 @@
   color: #e9edef;
 }
 
+.wss-play-button {
+  padding: 5px 10px;
+  border: 1px solid #00a884;
+  border-radius: 6px;
+  background: #111b21;
+  color: #00a884;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wss-play-button:hover {
+  background: #00a884;
+  color: #111b21;
+}
+
 .wss-ratios {
   display: flex;
   flex-wrap: wrap;
@@ -239,6 +255,10 @@
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+#wss-panel .wss-scrub span:last-child {
+  min-width: 62px;
 }
 
 #wss-panel .wss-range span:last-child {

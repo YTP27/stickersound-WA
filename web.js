@@ -286,6 +286,9 @@
     byId("trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
     byId("start").value = trimState.start.toFixed(1);
     byId("duration").value = (trimState.end - trimState.start).toFixed(1);
+    var progress = (video.currentTime - trimState.start) / Math.max(0.001, trimState.end - trimState.start);
+    byId("scrub").value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
+    byId("time-label").textContent = video.currentTime.toFixed(1) + " dtk";
   }
 
   function syncTrimFromInputs() {
@@ -396,6 +399,28 @@
       if (!active) return;
       active = null;
       if (!video.paused) video.currentTime = trimState.start;
+    });
+    byId("play-toggle").addEventListener("click", function () {
+      if (video.hidden || !trimState.total) return;
+      if (video.paused) {
+        if (video.currentTime < trimState.start || video.currentTime >= trimState.end) video.currentTime = trimState.start;
+        video.play().catch(function () {});
+      } else {
+        video.pause();
+      }
+    });
+    byId("scrub").addEventListener("input", function () {
+      if (video.hidden || !trimState.total) return;
+      video.pause();
+      var fraction = Number(this.value) / 1000;
+      video.currentTime = trimState.start + fraction * (trimState.end - trimState.start);
+      updateTrim();
+    });
+    video.addEventListener("play", function () {
+      byId("play-toggle").textContent = "Jeda";
+    });
+    video.addEventListener("pause", function () {
+      byId("play-toggle").textContent = "Putar";
     });
     video.addEventListener("timeupdate", function () {
       if (video.hidden || !trimState.total) return;

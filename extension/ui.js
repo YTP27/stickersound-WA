@@ -171,6 +171,9 @@
     byId("wss-trim-end-label").textContent = trimState.end.toFixed(1) + " dtk";
     byId("wss-start").value = trimState.start.toFixed(1);
     byId("wss-duration").value = (trimState.end - trimState.start).toFixed(1);
+    var progress = (video.currentTime - trimState.start) / Math.max(0.001, trimState.end - trimState.start);
+    byId("wss-scrub").value = Math.round(Math.min(1, Math.max(0, progress)) * 1000);
+    byId("wss-time-label").textContent = video.currentTime.toFixed(1) + " dtk";
   }
 
   function syncTrimFromInputs() {
@@ -292,6 +295,28 @@
       active = null;
       if (!video.paused) video.currentTime = trimState.start;
     });
+    byId("wss-play-toggle").addEventListener("click", function () {
+      if (video.hidden || !trimState.total) return;
+      if (video.paused) {
+        if (video.currentTime < trimState.start || video.currentTime >= trimState.end) video.currentTime = trimState.start;
+        video.play().catch(function () {});
+      } else {
+        video.pause();
+      }
+    });
+    byId("wss-scrub").addEventListener("input", function () {
+      if (video.hidden || !trimState.total) return;
+      video.pause();
+      var fraction = Number(this.value) / 1000;
+      video.currentTime = trimState.start + fraction * (trimState.end - trimState.start);
+      updateTrim();
+    });
+    video.addEventListener("play", function () {
+      byId("wss-play-toggle").textContent = "Jeda";
+    });
+    video.addEventListener("pause", function () {
+      byId("wss-play-toggle").textContent = "Putar";
+    });
     video.addEventListener("timeupdate", function () {
       if (video.hidden || !trimState.total) return;
       if (video.currentTime >= trimState.end - 0.02 || video.currentTime < trimState.start) {
@@ -315,6 +340,7 @@
       '<input id="wss-visual" type="file" accept="image/*,video/*">' +
       '<div id="wss-editor" hidden>' +
       '<div class="wss-editor-head"><strong>Preview & crop</strong>' +
+      '<button type="button" id="wss-play-toggle" class="wss-play-button">Putar</button>' +
       '<div class="wss-ratios" id="wss-ratios">' +
       '<button type="button" data-ratio="1" class="active">1:1</button>' +
       '<button type="button" data-ratio="0.8">4:5</button>' +
@@ -337,6 +363,7 @@
       '<div class="wss-trim-handle wss-trim-end" id="wss-trim-end"></div>' +
       '</div>' +
       '<div class="wss-trim-labels"><span id="wss-trim-start-label">0.0 dtk</span><span id="wss-trim-end-label">0.0 dtk</span></div>' +
+      '<label class="wss-range wss-scrub"><span>Frame</span><input id="wss-scrub" type="range" min="0" max="1000" value="0"><span id="wss-time-label">0.0 dtk</span></label>' +
       '</div>' +
       '<label class="wss-range">Ukuran crop <input id="wss-crop-scale" type="range" min="0.5" max="1" step="0.05" value="1"><span id="wss-crop-scale-value">100%</span></label>' +
       '</div>' +
