@@ -19,6 +19,32 @@
       <small id="visual-info">Belum dipilih</small>
     </label>
 
+    <input id="crop" type="checkbox" checked hidden>
+
+    <section id="editor" class="editor" hidden>
+      <div class="editor-head">
+        <strong>Preview & crop</strong>
+        <div class="ratios" id="ratios">
+          <button type="button" data-ratio="1" class="active">1:1</button>
+          <button type="button" data-ratio="0.8">4:5</button>
+          <button type="button" data-ratio="0.75">3:4</button>
+          <button type="button" data-ratio="0.5625">9:16</button>
+          <button type="button" data-ratio="1.7778">16:9</button>
+        </div>
+      </div>
+      <div class="crop-stage" id="crop-stage">
+        <video id="source-video" playsinline controls muted hidden></video>
+        <img id="source-image" alt="Preview sumber" hidden>
+        <div class="crop-box" id="crop-box"></div>
+      </div>
+      <label class="range">
+        <span>Ukuran crop</span>
+        <input id="crop-scale" type="range" min="0.5" max="1" step="0.05" value="1">
+        <span id="crop-scale-value">100%</span>
+      </label>
+      <p class="hint">Geser kotak crop di preview. Hasil tetap stiker persegi 512×512 dengan area kosong mengikuti rasio.</p>
+    </section>
+
     <details class="advanced">
       <summary>Pengaturan (opsional)</summary>
       <div class="grid compact">
@@ -48,7 +74,6 @@
       </div>
 
       <div class="switches">
-        <label class="switch"><input id="crop" type="checkbox" checked><span>Crop kotak</span></label>
         <label class="switch"><input id="sound-toggle" type="checkbox" checked><span>Suara dari video</span></label>
       </div>
       <p id="toggle-note" class="hint">Suara otomatis mati untuk gambar/GIF.</p>

@@ -2,6 +2,9 @@
   var NS = window.WSSound;
   var status = document.getElementById("status");
   var EXTENSION_ID = "khobhlgeffhblbmpbaacpeklpkdjkabj";
+  var cropState = { ratio: 1, scale: 1, x: 0.5, y: 0.5 };
+  var cropGeometry = null;
+  var previewUrl = null;
 
   function byId(id) {
     return document.getElementById(id);
@@ -175,12 +178,135 @@
       : "Suara otomatis mati untuk gambar/GIF.";
   }
 
+  function mediaBox() {
+    var stage = byId("crop-stage");
+    var media = byId("source-video").hidden ? byId("source-image") : byId("source-video");
+    var sourceW = media.videoWidth || media.naturalWidth || 1;
+    var sourceH = media.videoHeight || media.naturalHeight || 1;
+    var rect = stage.getBoundingClientRect();
+    var scale = Math.min(rect.width / sourceW, rect.height / sourceH);
+    var width = sourceW * scale;
+    var height = sourceH * scale;
+    return {
+      left: (rect.width - width) / 2,
+      top: (rect.height - height) / 2,
+      width: width,
+      height: height,
+      sourceW: sourceW,
+      sourceH: sourceH
+    };
+  }
+
+  function updateCropBox() {
+    if (byId("source-video").hidden && byId("source-image").hidden) return;
+    var media = mediaBox();
+    var width = Math.min(media.width, media.height * cropState.ratio) * cropState.scale;
+    var height = width / cropState.ratio;
+    var maxX = Math.max(0, media.width - width);
+    var maxY = Math.max(0, media.height - height);
+    var left = media.left + maxX * cropState.x;
+    var top = media.top + maxY * cropState.y;
+    var box = byId("crop-box");
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+    box.style.width = width + "px";
+    box.style.height = height + "px";
+    cropGeometry = { left: left, top: top, width: width, height: height };
+  }
+
+  function cropForConvert() {
+    if (!byId("crop").checked || !cropGeometry) return false;
+    var media = mediaBox();
+    if (!media.width || !media.height) return false;
+    if (media.sourceW <= 1 || media.sourceH <= 1) return true;
+    return {
+      x: (cropGeometry.left - media.left) / media.width * media.sourceW,
+      y: (cropGeometry.top - media.top) / media.height * media.sourceH,
+      w: cropGeometry.width / media.width * media.sourceW,
+      h: cropGeometry.height / media.height * media.sourceH
+    };
+  }
+
+  function showPreview(file) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    cropState.x = 0.5;
+    cropState.y = 0.5;
+    var video = byId("source-video");
+    var image = byId("source-image");
+    if (NS.convert.isVideo(file)) {
+      image.hidden = true;
+      image.removeAttribute("src");
+      video.src = previewUrl;
+      video.hidden = false;
+      video.onloadedmetadata = updateCropBox;
+      video.load();
+    } else {
+      video.hidden = true;
+      video.removeAttribute("src");
+      image.src = previewUrl;
+      image.hidden = false;
+      image.onload = updateCropBox;
+    }
+    byId("editor").hidden = false;
+    updateCropBox();
+  }
+
+  (function setupCropControls() {
+    var box = byId("crop-box");
+    box.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      var media = mediaBox();
+      var startX = event.clientX;
+      var startY = event.clientY;
+      var originX = cropState.x;
+      var originY = cropState.y;
+      box.setPointerCapture(event.pointerId);
+      function move(moveEvent) {
+        var width = Math.min(media.width, media.height * cropState.ratio) * cropState.scale;
+        var height = width / cropState.ratio;
+        var dx = (moveEvent.clientX - startX) / Math.max(1, media.width - width);
+        var dy = (moveEvent.clientY - startY) / Math.max(1, media.height - height);
+        cropState.x = Math.min(1, Math.max(0, originX + dx));
+        cropState.y = Math.min(1, Math.max(0, originY + dy));
+        updateCropBox();
+      }
+      function stop() {
+        box.removeEventListener("pointermove", move);
+        box.removeEventListener("pointerup", stop);
+        box.removeEventListener("pointercancel", stop);
+      }
+      box.addEventListener("pointermove", move);
+      box.addEventListener("pointerup", stop);
+      box.addEventListener("pointercancel", stop);
+    });
+    byId("ratios").addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-ratio]");
+      if (!button) return;
+      cropState.ratio = Number(button.dataset.ratio);
+      Array.prototype.forEach.call(this.querySelectorAll("button"), function (item) {
+        item.classList.toggle("active", item === button);
+      });
+      updateCropBox();
+    });
+    byId("crop-scale").addEventListener("input", function () {
+      cropState.scale = Number(this.value);
+      byId("crop-scale-value").textContent = Math.round(cropState.scale * 100) + "%";
+      updateCropBox();
+    });
+    window.addEventListener("resize", updateCropBox);
+  })();
+
   byId("visual").addEventListener("change", async function () {
     var file = this.files[0];
     var info = byId("visual-info");
     info.textContent = "Belum dipilih";
     syncToggles(file);
-    if (!file) return;
+    if (!file) {
+      byId("editor").hidden = true;
+      return;
+    }
+    showPreview(file);
     try {
       var text = await probeVisual(file);
       info.textContent = text;
@@ -210,7 +336,7 @@
         visualFile: visualFile,
         audioFile: withSound ? visualFile : null,
         withSound: withSound,
-        crop: byId("crop").checked,
+        crop: cropForConvert(),
         start: start,
         duration: duration,
         pack: byId("pack").value,
