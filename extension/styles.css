@@ -1,0 +1,133 @@
+#wss-root {
+  position: fixed;
+  right: 18px;
+  top: 76px;
+  z-index: 2147483647;
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size: 13px;
+  color: #e9edef;
+}
+
+#wss-toggle {
+  border: 0;
+  border-radius: 22px;
+  padding: 11px 16px;
+  background: #00a884;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+
+#wss-toggle:hover {
+  background: #06cf9c;
+}
+
+#wss-panel {
+  width: 330px;
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #1f2c34;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  border: 1px solid #374751;
+}
+
+#wss-panel[hidden] {
+  display: none;
+}
+
+#wss-panel h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+#wss-panel p {
+  margin: 0 0 12px;
+  color: #aebac1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#wss-panel label {
+  display: block;
+  margin: 10px 0 4px;
+  color: #d9e2e6;
+  font-weight: 600;
+}
+
+#wss-panel input[type="file"],
+#wss-panel input[type="number"],
+#wss-panel input[type="text"],
+#wss-panel select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #41525c;
+  border-radius: 8px;
+  padding: 8px;
+  background: #111b21;
+  color: #e9edef;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+#wss-panel input[type="number"] {
+  padding: 7px;
+}
+
+#wss-row {
+  display: flex;
+  gap: 10px;
+}
+
+#wss-row > label {
+  flex: 1;
+}
+
+#wss-preview {
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #111b21;
+  color: #8696a0;
+  min-height: 34px;
+  line-height: 1.4;
+}
+
+#wss-go {
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px;
+  background: #00a884;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#wss-go:hover {
+  background: #06cf9c;
+}
+
+#wss-go:disabled {
+  background: #3f5a53;
+  cursor: wait;
+}
+
+#wss-status {
+  margin: 10px 0 0;
+  padding: 8px;
+  max-height: 140px;
+  overflow: auto;
+  border-radius: 8px;
+  background: #0b141a;
+  color: #9de1c8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.45;
+}
